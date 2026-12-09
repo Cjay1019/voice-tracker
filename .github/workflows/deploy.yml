@@ -12,6 +12,13 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+  HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
+  HOSTED_ZONE_NAME: ${{ vars.HOSTED_ZONE_NAME }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -20,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: 26
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -48,9 +55,6 @@ jobs:
 
       - name: Synthesize CDK app
         run: npm run synth
-        env:
-          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-          AWS_REGION: ${{ vars.AWS_REGION }}
 
   deploy:
     needs: check
@@ -64,12 +68,21 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: 26
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          npm ci
+          npm ci --prefix client
+
+      - name: Build client
+        run: npm run build --prefix client
+        env:
+          CI: "false"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -79,6 +92,3 @@ jobs:
 
       - name: Deploy
         run: npm run deploy -w infra -- --require-approval never
-        env:
-          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-          AWS_REGION: ${{ vars.AWS_REGION }}

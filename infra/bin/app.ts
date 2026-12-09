@@ -1,10 +1,15 @@
 import { resolve } from "node:path";
 import * as cdk from "aws-cdk-lib";
+import { CertStack } from "../lib/cert-stack.js";
+import { resolveDomain } from "../lib/config.js";
 import { resolveEnv } from "../lib/env.js";
 import { WebStack } from "../lib/web-stack.js";
 
 const STAGES = ["dev", "prod"] as const;
 type Stage = (typeof STAGES)[number];
+
+// CloudFront only accepts certificates from us-east-1.
+const CERT_REGION = "us-east-1";
 
 const app = new cdk.App();
 
@@ -19,4 +24,21 @@ const stageName = stage.charAt(0).toUpperCase() + stage.slice(1);
 cdk.Tags.of(app).add("app", "voice-tracker");
 cdk.Tags.of(app).add("stage", stage);
 
-new WebStack(app, `VoiceTracker-${stageName}-Web`, { env, stage });
+// Only prod is served from the custom domain; dev uses the CloudFront domain.
+const domain = stage === "prod" ? resolveDomain() : undefined;
+const certStack = domain
+  ? new CertStack(app, `VoiceTracker-${stageName}-Cert`, {
+      env: { account: env.account, region: CERT_REGION },
+      crossRegionReferences: true,
+      domain,
+    })
+  : undefined;
+
+new WebStack(app, `VoiceTracker-${stageName}-Web`, {
+  env,
+  crossRegionReferences: true,
+  stage,
+  webAssetPath: resolve(__dirname, "../../client/build"),
+  domain,
+  certificate: certStack?.certificate,
+});
