@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import * as cdk from "aws-cdk-lib";
 import { CertStack } from "../lib/cert-stack.js";
 import { resolveDomain } from "../lib/config.js";
+import { DataStack } from "../lib/data-stack.js";
 import { resolveEnv } from "../lib/env.js";
 import { WebStack } from "../lib/web-stack.js";
 
@@ -33,6 +34,8 @@ const certStack = domain
       domain,
     })
   : undefined;
+
+new DataStack(app, `VoiceTracker-${stageName}-Data`, { env, stage });
 
 new WebStack(app, `VoiceTracker-${stageName}-Web`, {
   env,
