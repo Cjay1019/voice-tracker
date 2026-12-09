@@ -1,0 +1,22 @@
+import { resolve } from "node:path";
+import * as cdk from "aws-cdk-lib";
+import { resolveEnv } from "../lib/env.js";
+import { WebStack } from "../lib/web-stack.js";
+
+const STAGES = ["dev", "prod"] as const;
+type Stage = (typeof STAGES)[number];
+
+const app = new cdk.App();
+
+const stage = (app.node.tryGetContext("stage") ?? "prod") as Stage;
+if (!STAGES.includes(stage)) {
+  throw new Error(`Invalid stage "${stage}". Expected one of: ${STAGES.join(", ")}`);
+}
+
+const env = resolveEnv(resolve(__dirname, "../../.env"));
+const stageName = stage.charAt(0).toUpperCase() + stage.slice(1);
+
+cdk.Tags.of(app).add("app", "voice-tracker");
+cdk.Tags.of(app).add("stage", stage);
+
+new WebStack(app, `VoiceTracker-${stageName}-Web`, { env, stage });

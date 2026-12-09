@@ -3,8 +3,20 @@
   "version": "1.0.0",
   "description": "",
   "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "infra"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "npm run lint -w infra",
+    "typecheck": "npm run typecheck -w infra",
+    "test": "npm test -w infra",
+    "synth": "npm run synth -w infra",
+    "deploy": "npm run deploy -w infra",
+    "deploy:dev": "npm run deploy:dev -w infra",
     "start": "cross-env NODE_ENV=production nodemon server.js"
   },
   "repository": {
