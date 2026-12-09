@@ -10,24 +10,24 @@ import { Construct } from "constructs";
 import type { DomainConfig } from "./config.js";
 
 export interface WebStackProps extends cdk.StackProps {
-  stage: "dev" | "prod";
   /** Directory containing the built client (`client/build`). */
   webAssetPath: string;
+  /** API Gateway endpoint URL that `/api/*` is forwarded to. */
+  apiEndpoint: string;
   /** Custom domain and its us-east-1 certificate. Omit both to serve from the CloudFront domain. */
   domain?: DomainConfig;
   certificate?: acm.ICertificate;
 }
 
-/** Static hosting, audio storage, and the CloudFront distribution in front of them. */
+/** Static hosting for the client, and the CloudFront distribution that fronts both it and the API. */
 export class WebStack extends cdk.Stack {
   readonly webBucket: s3.Bucket;
-  readonly audioBucket: s3.Bucket;
   readonly distribution: cloudfront.Distribution;
 
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props);
 
-    const { stage, webAssetPath, domain, certificate } = props;
+    const { webAssetPath, apiEndpoint, domain, certificate } = props;
     if (Boolean(domain) !== Boolean(certificate)) {
       throw new Error("domain and certificate must be provided together.");
     }
@@ -39,28 +39,6 @@ export class WebStack extends cdk.Stack {
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
-    });
-
-    const audioOrigins = ["http://localhost:3000"];
-    if (domain) audioOrigins.push(`https://${domain.domainName}`);
-
-    this.audioBucket = new s3.Bucket(this, "AudioBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      enforceSSL: true,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
-      removalPolicy: stage === "prod" ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: stage !== "prod",
-      lifecycleRules: [{ abortIncompleteMultipartUploadAfter: cdk.Duration.days(7) }],
-      cors: [
-        {
-          allowedOrigins: audioOrigins,
-          allowedMethods: [s3.HttpMethods.GET, s3.HttpMethods.HEAD, s3.HttpMethods.POST],
-          allowedHeaders: ["*"],
-          exposedHeaders: ["ETag"],
-          maxAge: 3000,
-        },
-      ],
     });
 
     // Rewrites extensionless paths to the SPA entry point. Attached to the default
@@ -78,12 +56,26 @@ export class WebStack extends cdk.Stack {
       ),
     });
 
+    // The API is served from the same domain as the client, so the browser needs no CORS.
+    const apiOrigin = new origins.HttpOrigin(cdk.Fn.select(2, cdk.Fn.split("/", apiEndpoint)), {
+      protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+    });
+
     this.distribution = new cloudfront.Distribution(this, "Distribution", {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(this.webBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
+      },
+      additionalBehaviors: {
+        "/api/*": {
+          origin: apiOrigin,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        },
       },
       domainNames: domain ? [domain.domainName] : undefined,
       certificate,
@@ -126,6 +118,5 @@ export class WebStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "DistributionId", { value: this.distribution.distributionId });
     new cdk.CfnOutput(this, "WebBucketName", { value: this.webBucket.bucketName });
-    new cdk.CfnOutput(this, "AudioBucketName", { value: this.audioBucket.bucketName });
   }
 }

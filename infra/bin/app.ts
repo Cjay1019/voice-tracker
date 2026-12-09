@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import * as cdk from "aws-cdk-lib";
+import { ApiStack } from "../lib/api-stack.js";
 import { CertStack } from "../lib/cert-stack.js";
 import { resolveDomain } from "../lib/config.js";
 import { DataStack } from "../lib/data-stack.js";
@@ -35,13 +36,20 @@ const certStack = domain
     })
   : undefined;
 
-new DataStack(app, `VoiceTracker-${stageName}-Data`, { env, stage });
+const data = new DataStack(app, `VoiceTracker-${stageName}-Data`, { env, stage, domain });
+
+const api = new ApiStack(app, `VoiceTracker-${stageName}-Api`, {
+  env,
+  stage,
+  table: data.table,
+  audioBucket: data.audioBucket,
+});
 
 new WebStack(app, `VoiceTracker-${stageName}-Web`, {
   env,
   crossRegionReferences: true,
-  stage,
   webAssetPath: resolve(__dirname, "../../client/build"),
+  apiEndpoint: api.api.apiEndpoint,
   domain,
   certificate: certStack?.certificate,
 });

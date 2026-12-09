@@ -9,6 +9,7 @@ import type { DomainConfig } from "../lib/config.js";
 import { WebStack } from "../lib/web-stack.js";
 
 const env = { account: "111111111111", region: "us-east-2" };
+const apiEndpoint = "https://abc123.execute-api.us-east-2.amazonaws.com";
 const domain: DomainConfig = {
   domainName: "app.example.com",
   hostedZoneId: "Z0000000000000000000",
@@ -24,17 +25,16 @@ beforeAll(() => {
   writeFileSync(join(webAssetPath, "static", "main.js"), "");
 });
 
-function webTemplate(stage: "dev" | "prod") {
+function webTemplate(withDomain: boolean) {
   const app = new cdk.App();
-  const certStack =
-    stage === "prod"
-      ? new CertStack(app, "Cert", { env: { ...env, region: "us-east-1" }, crossRegionReferences: true, domain })
-      : undefined;
+  const certStack = withDomain
+    ? new CertStack(app, "Cert", { env: { ...env, region: "us-east-1" }, crossRegionReferences: true, domain })
+    : undefined;
   const stack = new WebStack(app, "Web", {
     env,
     crossRegionReferences: true,
-    stage,
     webAssetPath,
+    apiEndpoint,
     domain: certStack && domain,
     certificate: certStack?.certificate,
   });
@@ -42,10 +42,10 @@ function webTemplate(stage: "dev" | "prod") {
 }
 
 describe("WebStack", () => {
-  it("blocks public access and requires TLS on both buckets", () => {
-    const t = webTemplate("prod");
-    t.resourceCountIs("AWS::S3::Bucket", 2);
-    t.allResourcesProperties("AWS::S3::Bucket", {
+  it("blocks public access and requires TLS on the web bucket", () => {
+    const t = webTemplate(true);
+    t.resourceCountIs("AWS::S3::Bucket", 1);
+    t.hasResourceProperties("AWS::S3::Bucket", {
       PublicAccessBlockConfiguration: {
         BlockPublicAcls: true,
         BlockPublicPolicy: true,
@@ -62,8 +62,8 @@ describe("WebStack", () => {
     });
   });
 
-  it("serves the web bucket through an origin access control", () => {
-    const t = webTemplate("prod");
+  it("serves the web bucket through an origin access control with SPA path rewriting", () => {
+    const t = webTemplate(true);
     t.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
     t.hasResourceProperties("AWS::CloudFront::Distribution", {
       DistributionConfig: Match.objectLike({
@@ -75,38 +75,30 @@ describe("WebStack", () => {
     });
   });
 
-  it("restricts audio CORS to the site and local dev", () => {
-    webTemplate("prod").hasResourceProperties("AWS::S3::Bucket", {
-      CorsConfiguration: {
-        CorsRules: [
+  it("forwards /api/* to the API uncached, over HTTPS, without the SPA rewrite", () => {
+    const t = webTemplate(true);
+    t.hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: [
           Match.objectLike({
-            AllowedOrigins: ["http://localhost:3000", "https://app.example.com"],
-            AllowedMethods: ["GET", "HEAD", "POST"],
+            PathPattern: "/api/*",
+            ViewerProtocolPolicy: "https-only",
+            AllowedMethods: ["GET", "HEAD", "OPTIONS", "PUT", "PATCH", "POST", "DELETE"],
+            FunctionAssociations: Match.absent(),
           }),
         ],
-      },
+        Origins: Match.arrayWith([
+          Match.objectLike({
+            DomainName: "abc123.execute-api.us-east-2.amazonaws.com",
+            CustomOriginConfig: Match.objectLike({ OriginProtocolPolicy: "https-only" }),
+          }),
+        ]),
+      }),
     });
   });
 
-  it("aborts incomplete multipart uploads on the audio bucket", () => {
-    webTemplate("prod").hasResourceProperties("AWS::S3::Bucket", {
-      LifecycleConfiguration: {
-        Rules: [Match.objectLike({ AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 } })],
-      },
-    });
-  });
-
-  it("retains prod audio and destroys dev audio", () => {
-    const retained = (t: Template) =>
-      Object.values(t.findResources("AWS::S3::Bucket", { Properties: { CorsConfiguration: Match.anyValue() } })).map(
-        (r) => r.DeletionPolicy,
-      );
-    expect(retained(webTemplate("prod"))).toEqual(["Retain"]);
-    expect(retained(webTemplate("dev"))).toEqual(["Delete"]);
-  });
-
-  it("creates alias records for the custom domain in prod", () => {
-    const t = webTemplate("prod");
+  it("creates alias records for the custom domain", () => {
+    const t = webTemplate(true);
     t.hasResourceProperties("AWS::CloudFront::Distribution", {
       DistributionConfig: Match.objectLike({ Aliases: ["app.example.com"] }),
     });
@@ -114,8 +106,8 @@ describe("WebStack", () => {
     t.hasResourceProperties("AWS::Route53::RecordSet", { Type: "AAAA", Name: "app.example.com." });
   });
 
-  it("uses the CloudFront domain and creates no DNS records in dev", () => {
-    const t = webTemplate("dev");
+  it("uses the CloudFront domain and creates no DNS records without a custom domain", () => {
+    const t = webTemplate(false);
     t.resourceCountIs("AWS::Route53::RecordSet", 0);
     t.hasResourceProperties("AWS::CloudFront::Distribution", {
       DistributionConfig: Match.objectLike({ Aliases: Match.absent() }),
@@ -124,9 +116,7 @@ describe("WebStack", () => {
 
   it("rejects a domain without a certificate", () => {
     const app = new cdk.App();
-    expect(() => new WebStack(app, "Web", { env, stage: "prod", webAssetPath, domain })).toThrow(
-      /provided together/,
-    );
+    expect(() => new WebStack(app, "Web", { env, webAssetPath, apiEndpoint, domain })).toThrow(/provided together/);
   });
 });
 
