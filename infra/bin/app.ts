@@ -45,11 +45,15 @@ const api = new ApiStack(app, `VoiceTracker-${stageName}-Api`, {
   audioBucket: data.audioBucket,
 });
 
-new WebStack(app, `VoiceTracker-${stageName}-Web`, {
-  env,
-  crossRegionReferences: true,
-  webAssetPath: resolve(__dirname, "../../client/build"),
-  apiEndpoint: api.api.apiEndpoint,
-  domain,
-  certificate: certStack?.certificate,
-});
+// The dev stage has no hosted site: the client runs locally (`npm run dev`) against the dev API.
+// Skipping it also means dev deploys don't need a built client.
+if (stage === "prod") {
+  new WebStack(app, `VoiceTracker-${stageName}-Web`, {
+    env,
+    crossRegionReferences: true,
+    webAssetPath: resolve(__dirname, "../../client/build"),
+    apiEndpoint: api.api.apiEndpoint,
+    domain,
+    certificate: certStack?.certificate,
+  });
+}

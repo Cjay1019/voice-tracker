@@ -18,6 +18,9 @@
     "synth": "npm run synth -w infra",
     "deploy": "npm run deploy -w infra",
     "deploy:dev": "npm run deploy:dev -w infra",
+    "dev": "run-p --print-label dev:api dev:client",
+    "dev:api": "npm run dev -w voice-tracker-api",
+    "dev:client": "npm start --prefix client",
     "start": "cross-env NODE_ENV=production nodemon server.js"
   },
   "repository": {
@@ -47,5 +50,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.0",
     "passport-local": "^1.0.0"
+  },
+  "devDependencies": {
+    "npm-run-all2": "^9.1.0"
   }
 }
