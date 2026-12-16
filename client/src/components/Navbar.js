@@ -1,10 +1,12 @@
 import React, { useContext } from "react";
+import { useAuth } from "react-oidc-context";
 import { UserContext } from "../contexts/UserContext";
 import { AppBar, Toolbar, Typography, Button, Tooltip, Zoom } from "@material-ui/core";
 import { makeStyles } from "@material-ui/core/styles";
 import Brightness4Icon from '@material-ui/icons/Brightness4';
 import Brightness7Icon from '@material-ui/icons/Brightness7';
-import axios from "axios";
+import { api } from "../api";
+import { signOut } from "../auth/logout";
 
 const useStyles = makeStyles(theme => ({
     root: {
@@ -20,28 +22,13 @@ const useStyles = makeStyles(theme => ({
 
 function Navbar() {
     const classes = useStyles();
+    const auth = useAuth();
     const [user, setUser] = useContext(UserContext);
 
     const toggleDarkMode = () => {
-        if (user.userId) {
-            const filter = { _id: user.userId };
-            const update = { darkModeOn: !user.darkModeOn };
-            axios.post("/api/updateUser", { filter, update }).catch(err => console.error(err));
-        };
-        setUser({ ...user, darkModeOn: !user.darkModeOn });
-    };
-
-    const logOut = () => {
-        const filter = { _id: user.userId };
-        let update = { staySignedIn: false };
-        axios.post("/api/updateUser", { filter, update }).then(res => {
-            setUser({
-                email: "",
-                userId: "",
-                darkModeOn: null,
-                auth: null
-            });
-        }).catch(err => console.error(err));
+        const darkModeOn = !user.darkModeOn;
+        if (auth.isAuthenticated) api.patch("/me", { darkModeOn }).catch(err => console.error(err));
+        setUser({ ...user, darkModeOn });
     };
 
     return (
@@ -53,7 +40,7 @@ function Navbar() {
                         {user.darkModeOn ? <Brightness7Icon /> : <Brightness4Icon />}
                     </Button>
                 </Tooltip>
-                {user.auth ? <Button color="inherit" onClick={logOut}>Logout</Button> : null}
+                {auth.isAuthenticated ? <Button color="inherit" onClick={signOut}>Logout</Button> : null}
             </Toolbar>
         </AppBar>
     );

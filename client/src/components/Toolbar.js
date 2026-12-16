@@ -1,9 +1,9 @@
 import React, { useState, useContext } from "react";
 import { CharacterContext } from "../contexts/CharacterContext";
-import { CircularProgress, IconButton, Tooltip, Zoom, makeStyles, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from "@material-ui/core";
+import { CircularProgress, IconButton, Tooltip, Zoom, makeStyles, Dialog, DialogTitle, DialogActions, Button } from "@material-ui/core";
 import DeleteIcon from "@material-ui/icons/Delete";
 import EditIcon from "@material-ui/icons/Edit";
-import axios from "axios";
+import { api } from "../api";
 
 const useStyles = makeStyles(theme => ({
     deleteIcon: {
@@ -28,25 +28,25 @@ const useStyles = makeStyles(theme => ({
 
 function Toolbar({ characterItem, getCharacters, setFormOpen }) {
     const classes = useStyles();
-    const [character, setCharacter] = useContext(CharacterContext);
+    const [, setCharacter] = useContext(CharacterContext);
     const [isOpen, setOpen] = useState(false);
     const [isDeleting, setDeleting] = useState(false);
 
     const editCharacter = () => {
         setFormOpen(true);
         setCharacter({
+            id: characterItem.id,
             name: characterItem.name,
             description: characterItem.description,
+            audioUrl: characterItem.audioUrl,
             blobUrl: "",
-            fileUrl: characterItem.fileUrl,
-            buffer: null,
-            _id: characterItem._id
+            audioBlob: null
         });
     };
 
     const deleteCharacter = () => {
         setDeleting(true);
-        axios.post("/api/deleteCharacter", { character: characterItem }).then(res => {
+        api.delete(`/characters/${characterItem.id}`).then(res => {
             setOpen(false);
             setTimeout(() => setDeleting(false), 250);
             getCharacters();

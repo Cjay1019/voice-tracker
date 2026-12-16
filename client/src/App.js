@@ -1,56 +1,51 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter as Router, Switch, Route, Redirect } from "react-router-dom";
-import axios from "axios";
+import { useAuth } from "react-oidc-context";
+import { api } from "./api";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import { UserContext } from "./contexts/UserContext";
 import { createMuiTheme, ThemeProvider, CssBaseline } from "@material-ui/core";
 
-
-
 function App() {
-  const [checked, checkForToken] = useState(false);
+  const auth = useAuth();
   const [user, setUser] = useContext(UserContext);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
+  // Load profile after sign-in
   useEffect(() => {
-    axios.get(`/verifyToken`).then(res => {
-      if (res.data.success && res.data.user.staySignedIn) {
-        setUser({
-          ...user,
-          name: res.data.user.name,
-          email: res.data.user.email,
-          userId: res.data.user._id,
-          auth: true,
-          darkModeOn: res.data.user.darkModeOn
-        });
-      } else setUser({...user, auth: false})
-    });
-  }, []);
+    if (!auth.isAuthenticated) {
+      setProfileLoaded(false);
+      return;
+    }
+    api.get("/me")
+      .then(res => setUser(current => ({ ...current, name: res.data.name, darkModeOn: res.data.darkModeOn })))
+      .catch(err => console.error(err))
+      .finally(() => setProfileLoaded(true));
+  }, [auth.isAuthenticated, setUser]);
 
-  useEffect(() => {
-    if (user.auth !== null) checkForToken(true);
-  }, [user.auth]);
-
-  const theme = createMuiTheme({
+  const theme = useMemo(() => createMuiTheme({
     palette: {
       type: user.darkModeOn ? "dark" : "light"
     }
-  });
+  }), [user.darkModeOn]);
+
+  // Wait for the sign-in
+  const ready = !auth.isLoading && (!auth.isAuthenticated || profileLoaded);
 
   return (
     <>
-      {checked ?
+      {ready ?
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <Navbar />
           <Router>
             <Switch>
-              <Route path="/signin">
-                <Landing />
+              <Route path="/callback">
+                <Redirect to="/" />
               </Route>
-              <Route path="/" render={() => user.auth ? <Home /> : <Redirect to="/signin"></Redirect>}>
-              </Route>
+              <Route path="/" render={() => auth.isAuthenticated ? <Home /> : <Landing />} />
             </Switch>
           </Router>
         </ThemeProvider >

@@ -5,6 +5,7 @@
   "description": "API handlers and data access for voice-tracker.",
   "scripts": {
     "dev": "tsx watch dev/server.ts",
+    "dev:client-env": "tsx dev/write-client-env.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"

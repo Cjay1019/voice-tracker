@@ -1,8 +1,7 @@
-import React, { useState } from "react";
-import { makeStyles, Box, Grid, Paper, Avatar, Typography } from '@material-ui/core';
+import React from "react";
+import { useAuth } from "react-oidc-context";
+import { makeStyles, Box, Button, Grid, Paper, Avatar, Typography } from '@material-ui/core';
 import LockOutlinedIcon from "@material-ui/icons/LockOutlined";
-import Signin from "../components/Signin";
-import Signup from "../components/Signup";
 import Copyright from "../components/Copyright";
 
 const useStyles = makeStyles(theme => ({
@@ -29,13 +28,16 @@ const useStyles = makeStyles(theme => ({
     avatar: {
         margin: theme.spacing(1),
         backgroundColor: theme.palette.secondary.main,
+    },
+    submit: {
+        margin: theme.spacing(3, 0, 2),
     }
 }));
 
 
 function Landing() {
     const classes = useStyles();
-    const [signin, setSignin] = useState(true);
+    const auth = useAuth();
 
     return (
         <Grid container component="main" className={classes.root}>
@@ -46,7 +48,16 @@ function Landing() {
                         <LockOutlinedIcon />
                     </Avatar>
                     <Typography component="h1" variant="h5">Sign in</Typography>
-                    {signin ? <Signin setSignin={setSignin} /> : <Signup setSignin={setSignin} />}
+                    {auth.error && <Typography color="error" variant="body2">{auth.error.message}</Typography>}
+                    <Button
+                        fullWidth
+                        variant="contained"
+                        color="primary"
+                        className={classes.submit}
+                        onClick={() => auth.signinRedirect()}
+                    >
+                        Sign in or create an account
+                    </Button>
                     <Box mt={5}>
                         <Copyright />
                     </Box>

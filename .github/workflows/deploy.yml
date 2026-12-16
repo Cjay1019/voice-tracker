@@ -18,6 +18,9 @@ env:
   DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
   HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
   HOSTED_ZONE_NAME: ${{ vars.HOSTED_ZONE_NAME }}
+  REACT_APP_OIDC_AUTHORITY: ${{ vars.OIDC_AUTHORITY }}
+  REACT_APP_OIDC_CLIENT_ID: ${{ vars.OIDC_CLIENT_ID }}
+  REACT_APP_AUTH_DOMAIN: ${{ vars.AUTH_DOMAIN }}
 
 jobs:
   check:
@@ -47,11 +50,19 @@ jobs:
       - name: Test
         run: npm test
 
-      # CI=false: the client has pre-existing lint warnings that CRA treats as errors when CI=true.
+      # Without these the build succeeds but the deployed site fails to start.
+      - name: Check client auth settings
+        run: |
+          for name in OIDC_AUTHORITY OIDC_CLIENT_ID AUTH_DOMAIN; do
+            var="REACT_APP_$name"
+            if [ -z "${!var}" ]; then echo "::error::Set the $name repository variable (see client/.env.example)."; exit 1; fi
+          done
+
+      - name: Test client
+        run: npm test --prefix client -- --watchAll=false
+
       - name: Build client
         run: npm run build --prefix client
-        env:
-          CI: "false"
 
       - name: Synthesize CDK app
         run: npm run synth
@@ -81,8 +92,6 @@ jobs:
 
       - name: Build client
         run: npm run build --prefix client
-        env:
-          CI: "false"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6

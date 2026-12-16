@@ -2,7 +2,6 @@
   "name": "voice-tracker",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
@@ -20,8 +19,7 @@
     "deploy:dev": "npm run deploy:dev -w infra",
     "dev": "run-p --print-label dev:api dev:client",
     "dev:api": "npm run dev -w voice-tracker-api",
-    "dev:client": "npm start --prefix client",
-    "start": "cross-env NODE_ENV=production nodemon server.js"
+    "dev:client": "npm run dev:client-env -w voice-tracker-api && npm start --prefix client"
   },
   "repository": {
     "type": "git",
@@ -34,23 +32,6 @@
     "url": "https://github.com/Cjay1019/voice-tracker/issues"
   },
   "homepage": "https://github.com/Cjay1019/voice-tracker#readme",
-  "dependencies": {
-    "@aws-sdk/client-s3": "^3.1187.0",
-    "audio-buffer-from": "^1.1.1",
-    "audio-buffer-stream": "^1.1.0",
-    "bcrypt": "^5.0.0",
-    "blob-to-buffer": "^1.2.8",
-    "cookie-parser": "^1.4.5",
-    "cross-env": "^7.0.2",
-    "dotenv": "^8.2.0",
-    "express": "^4.17.1",
-    "jsonwebtoken": "^9.0.2",
-    "mongoose": "^5.9.22",
-    "multer": "^1.4.2",
-    "passport": "^0.7.0",
-    "passport-jwt": "^4.0.0",
-    "passport-local": "^1.0.0"
-  },
   "devDependencies": {
     "npm-run-all2": "^9.1.0"
   }

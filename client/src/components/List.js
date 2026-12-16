@@ -20,7 +20,7 @@ function List({ characters, getCharacters, formIsOpen, setFormOpen }) {
     return (
         <div className={classes.root}>
             {characters.map(characterItem => (
-                <Accordion key={characterItem.name}>
+                <Accordion key={characterItem.id}>
                     <AccordionSummary
                         expandIcon={<ExpandMoreIcon />}
                         aria-label="Expand"
@@ -31,7 +31,7 @@ function List({ characters, getCharacters, formIsOpen, setFormOpen }) {
                             aria-label="Acknowledge"
                             onClick={event => event.stopPropagation()}
                             onFocus={event => event.stopPropagation()}
-                            control={<AudioControl fileUrl={characterItem.fileUrl} />}
+                            control={<AudioControl fileUrl={characterItem.audioUrl} />}
                             label={characterItem.name}
                         />
                     </AccordionSummary>
