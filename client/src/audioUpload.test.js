@@ -1,3 +1,4 @@
+import { test, expect, vi } from "vitest";
 import { uploadAudio } from "./audioUpload";
 
 const upload = {
@@ -7,7 +8,7 @@ const upload = {
 const blob = new Blob(["mp3 bytes"], { type: "audio/mpeg" });
 
 test("posts the presigned fields in order, with the file last", async () => {
-    const fetchImpl = jest.fn().mockResolvedValue({ ok: true, status: 204 });
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 204 });
 
     await uploadAudio(upload, blob, fetchImpl);
 
@@ -20,7 +21,7 @@ test("posts the presigned fields in order, with the file last", async () => {
 });
 
 test("sends no Authorization header, so the user's token never reaches S3", async () => {
-    const fetchImpl = jest.fn().mockResolvedValue({ ok: true });
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true });
 
     await uploadAudio(upload, blob, fetchImpl);
 
@@ -28,7 +29,7 @@ test("sends no Authorization header, so the user's token never reaches S3", asyn
 });
 
 test("rejects when S3 refuses the upload", async () => {
-    const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 403 });
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 403 });
 
     await expect(uploadAudio(upload, blob, fetchImpl)).rejects.toThrow("Audio upload failed (403)");
 });

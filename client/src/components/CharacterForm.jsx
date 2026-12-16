@@ -1,31 +1,23 @@
-import React, { useState, useContext } from "react";
+import { useState, useContext } from "react";
 import AudioControl from "./AudioControl";
 import { CharacterContext, emptyCharacter } from "../contexts/CharacterContext";
+import "../lamejsGlobals";
 import MicRecorder from "mic-recorder-to-mp3";
 import { api } from "../api";
 import { uploadAudio } from "../audioUpload";
-import { TextField, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography, makeStyles } from '@material-ui/core';
-
-const useStyles = makeStyles({
-    audioContainer: {
-        width: "24px",
-        display: "inline-block"
-    },
-    recordButton: {
-        width: "64px"
-    },
-    spinner: {
-        width: "36px !important",
-        height: "36px !important",
-        marginRight: "16px !important",
-        marginLeft: "24px !important"
-    }
-});
+import TextField from "@mui/material/TextField";
+import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 
 const Mp3Recorder = new MicRecorder({ bitRate: 320 });
 
 function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
-    const classes = useStyles();
     const [character, setCharacter] = useContext(CharacterContext);
     const [isRecording, setRecording] = useState(false);
     const [isCreating, setCreating] = useState(false);
@@ -48,7 +40,7 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
     const resetForm = () => setCharacter(emptyCharacter);
 
     const startRecording = () => {
-        navigator.mediaDevices.getUserMedia({audio:true}).then((stream) => {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(() => {
             Mp3Recorder.start().then(() => setRecording(true)).catch(e => console.error(e));
         }).catch((err) => console.error(err));
     };
@@ -57,7 +49,7 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
         Mp3Recorder.stop().getMp3().then(([, blob]) => {
             setCharacter({ ...character, blobUrl: URL.createObjectURL(blob), audioBlob: blob, audioUrl: "" });
             setRecording(false);
-        }).catch(e => console.error(e))
+        }).catch(e => console.error(e));
     };
 
     // The API stores the character and returns a  form, then the audio goes to S3.
@@ -110,7 +102,7 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
                     label="Name"
                     type="text"
                     fullWidth
-                    inputProps={{ maxLength: 100 }}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
                     onChange={handleChange}
                 />
                 <TextField
@@ -118,23 +110,23 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
                     name="description"
                     value={character.description}
                     multiline
-                    rows={4}
-                    rowsMax={8}
+                    minRows={4}
+                    maxRows={8}
                     margin="dense"
                     variant="outlined"
                     id="description"
                     label="Description"
                     type="text"
                     fullWidth
-                    inputProps={{ maxLength: 2000 }}
+                    slotProps={{ htmlInput: { maxLength: 2000 } }}
                     onChange={handleChange}
                 />
-                <Button onClick={isRecording ? stopRecording : startRecording} className={classes.recordButton}>
+                <Button onClick={isRecording ? stopRecording : startRecording} sx={{ width: 64 }}>
                     {isRecording ? "Stop" : "Record"}
                 </Button>
-                <div className={classes.audioContainer}>
+                <Box sx={{ width: 24, display: "inline-block" }}>
                     {audioRecorded() && <AudioControl fileUrl={character.blobUrl || character.audioUrl} />}
-                </div>
+                </Box>
                 {error && <Typography color="error" variant="body2">{error}</Typography>}
             </DialogContent>
             <DialogActions>
@@ -142,13 +134,13 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
                     Cancel
                 </Button>
                 {isCreating
-                    ? <CircularProgress className={classes.spinner} />
+                    ? <CircularProgress size={36} sx={{ mr: 2, ml: 3 }} />
                     : <Button onClick={handleSave} color="primary" disabled={!readyToCreate()}>
                         {isUpdating() ? "Update" : "Create"}
                     </Button>}
             </DialogActions>
         </Dialog>
-    )
+    );
 };
 
 export default CharacterForm;

@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "infra",
-    "services/api"
+    "services/api",
+    "client"
   ],
   "scripts": {
     "lint": "npm run lint --workspaces --if-present",
@@ -19,7 +20,7 @@
     "deploy:dev": "npm run deploy:dev -w infra",
     "dev": "run-p --print-label dev:api dev:client",
     "dev:api": "npm run dev -w voice-tracker-api",
-    "dev:client": "npm run dev:client-env -w voice-tracker-api && npm start --prefix client"
+    "dev:client": "npm run dev:client-env -w voice-tracker-api && npm run dev -w voice-tracker-client"
   },
   "repository": {
     "type": "git",

@@ -1,12 +1,12 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { BrowserRouter as Router, Switch, Route, Redirect } from "react-router-dom";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { api } from "./api";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import { UserContext } from "./contexts/UserContext";
-import { createMuiTheme, ThemeProvider, CssBaseline } from "@material-ui/core";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import CssBaseline from "@mui/material/CssBaseline";
 
 function App() {
   const auth = useAuth();
@@ -25,34 +25,30 @@ function App() {
       .finally(() => setProfileLoaded(true));
   }, [auth.isAuthenticated, setUser]);
 
-  const theme = useMemo(() => createMuiTheme({
+  // A failed sign-in leaves the one-time callback URL in the address bar; a successful one clears it itself.
+  useEffect(() => {
+    if (!auth.isLoading && window.location.pathname === "/callback") {
+      window.history.replaceState({}, document.title, "/");
+    }
+  }, [auth.isLoading]);
+
+  const theme = useMemo(() => createTheme({
     palette: {
-      type: user.darkModeOn ? "dark" : "light"
+      mode: user.darkModeOn ? "dark" : "light"
     }
   }), [user.darkModeOn]);
 
   // Wait for the sign-in
   const ready = !auth.isLoading && (!auth.isAuthenticated || profileLoaded);
 
+  if (!ready) return null;
+
   return (
-    <>
-      {ready ?
-        <ThemeProvider theme={theme}>
-          <CssBaseline />
-          <Navbar />
-          <Router>
-            <Switch>
-              <Route path="/callback">
-                <Redirect to="/" />
-              </Route>
-              <Route path="/" render={() => auth.isAuthenticated ? <Home /> : <Landing />} />
-            </Switch>
-          </Router>
-        </ThemeProvider >
-        :
-        null
-      }
-    </>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Navbar />
+      {auth.isAuthenticated ? <Home /> : <Landing />}
+    </ThemeProvider>
   );
 }
 

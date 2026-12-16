@@ -1,27 +1,20 @@
-import React from "react";
-import { Accordion, AccordionSummary, AccordionDetails, FormControlLabel, makeStyles } from "@material-ui/core";
-import Typography from "@material-ui/core/Typography";
-import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
+import Accordion from "@mui/material/Accordion";
+import AccordionSummary from "@mui/material/AccordionSummary";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import AudioControl from "./AudioControl";
 import Toolbar from "./Toolbar";
 
-const useStyles = makeStyles({
-    root: {
-        width: "100%",
-        marginBottom: "86px"
-    },
-    accordianDetails: {
-        paddingRight: "0"
-    }
-});
-
-function List({ characters, getCharacters, formIsOpen, setFormOpen }) {
-    const classes = useStyles();
+function List({ characters, getCharacters, setFormOpen }) {
     return (
-        <div className={classes.root}>
+        <Box sx={{ width: "100%", marginBottom: "86px" }}>
             {characters.map(characterItem => (
                 <Accordion key={characterItem.id}>
                     <AccordionSummary
+                        component="div"
                         expandIcon={<ExpandMoreIcon />}
                         aria-label="Expand"
                         aria-controls="additional-actions1-content"
@@ -35,13 +28,13 @@ function List({ characters, getCharacters, formIsOpen, setFormOpen }) {
                             label={characterItem.name}
                         />
                     </AccordionSummary>
-                    <AccordionDetails className={classes.accordianDetails}>
+                    <AccordionDetails sx={{ paddingRight: 0 }}>
                         <Typography color="textSecondary">{characterItem.description}</Typography>
                         <Toolbar characterItem={characterItem} getCharacters={getCharacters} setFormOpen={setFormOpen} />
                     </AccordionDetails>
                 </Accordion>
             ))}
-        </div>
+        </Box>
     );
 }
 

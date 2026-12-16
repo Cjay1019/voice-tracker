@@ -1,3 +1,4 @@
+import { test, expect } from "vitest";
 import { buildLogoutUrl } from "./logoutUrl";
 
 test("builds the Cognito logout URL with the app's registered logout URL", () => {

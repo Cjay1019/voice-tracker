@@ -1,5 +1,5 @@
-import React from "react";
-import { Typography, Link } from "@material-ui/core";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 
 function Copyright() {
     return (

@@ -1,11 +1,11 @@
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
-export const authority = process.env.REACT_APP_OIDC_AUTHORITY;
-export const clientId = process.env.REACT_APP_OIDC_CLIENT_ID;
-export const authDomain = process.env.REACT_APP_AUTH_DOMAIN;
+export const authority = import.meta.env.VITE_OIDC_AUTHORITY;
+export const clientId = import.meta.env.VITE_OIDC_CLIENT_ID;
+export const authDomain = import.meta.env.VITE_AUTH_DOMAIN;
 
 if (!authority || !clientId || !authDomain) {
-    throw new Error("Missing REACT_APP_OIDC_AUTHORITY, REACT_APP_OIDC_CLIENT_ID or REACT_APP_AUTH_DOMAIN. See client/.env.example.");
+    throw new Error("Missing VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID or VITE_AUTH_DOMAIN. See client/.env.example.");
 }
 
 /**
