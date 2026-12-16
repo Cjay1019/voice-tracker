@@ -11,6 +11,16 @@
   <link rel="apple-touch-icon" href="/logo192.png" />
   <link rel="manifest" href="/manifest.json" />
   <title>Voice Tracker</title>
+  <script>
+    // Paint the saved dark background before the app loads, so a refresh doesn't flash white.
+    // Keep the storage key in sync with src/theme.ts, and the color with MUI's dark palette.
+    try {
+      if (localStorage.getItem("voiceTracker.darkMode") === "true") {
+        document.documentElement.style.backgroundColor = "#121212";
+        document.documentElement.style.colorScheme = "dark";
+      }
+    } catch (e) { /* storage blocked: fall back to the default theme */ }
+  </script>
 </head>
 
 <body>

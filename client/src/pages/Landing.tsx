@@ -7,6 +7,7 @@ import Avatar from "@mui/material/Avatar";
 import Typography from "@mui/material/Typography";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Copyright from "../components/Copyright";
+import landingImage from "../assets/landing.jpg";
 
 function Landing() {
     const auth = useAuth();
@@ -17,7 +18,7 @@ function Landing() {
                 size={{ xs: 0, sm: 4, md: 7 }}
                 sx={theme => ({
                     display: { xs: "none", sm: "block" },
-                    backgroundImage: "url(https://s3.amazonaws.com/files.d20.io/images/88678395/3x2hzJidAn9egM4u5wED5A/max.jpg?1565327959)",
+                    backgroundImage: `url(${landingImage})`,
                     backgroundRepeat: "no-repeat",
                     backgroundColor: theme.palette.mode === "light" ? theme.palette.grey[50] : theme.palette.grey[900],
                     backgroundSize: "cover",

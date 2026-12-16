@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import { useUser } from "./contexts/UserContext";
+import { storeDarkMode } from "./theme";
 import type { ProfileResponse } from "voice-tracker-api/wire";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -39,16 +40,25 @@ function App() {
     }
   }), [user.darkModeOn]);
 
+  // Remember the choice on this device, so it survives a refresh when signed out and so the next
+  // page load can use the right colors before the profile arrives.
+  useEffect(() => {
+    if (user.darkModeOn !== null) storeDarkMode(user.darkModeOn);
+  }, [user.darkModeOn]);
+
   // Wait for the sign-in
   const ready = !auth.isLoading && (!auth.isAuthenticated || profileLoaded);
 
-  if (!ready) return null;
-
+  // While waiting, still render the themed background so a dark page doesn't flash white.
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Navbar />
-      {auth.isAuthenticated ? <Home /> : <Landing />}
+      {ready && (
+        <>
+          <Navbar />
+          {auth.isAuthenticated ? <Home /> : <Landing />}
+        </>
+      )}
     </ThemeProvider>
   );
 }

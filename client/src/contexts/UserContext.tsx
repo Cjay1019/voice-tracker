@@ -1,8 +1,9 @@
 import { useState, createContext, useContext, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { readStoredDarkMode } from "../theme";
 
 export interface User {
     name: string;
-    /** Null until the profile has loaded. */
+    /** The saved choice for this device, then the account setting once the profile loads. Null if neither is known. */
     darkModeOn: boolean | null;
 }
 
@@ -20,7 +21,7 @@ export function useUser(): UserState {
 export const UserProvider = (props: { children: ReactNode }) => {
     const [user, setUser] = useState<User>({
         name: "",
-        darkModeOn: null
+        darkModeOn: readStoredDarkMode()
     });
     return (
         <UserContext.Provider value={[user, setUser]}>

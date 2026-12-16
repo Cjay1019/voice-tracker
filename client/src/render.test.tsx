@@ -13,6 +13,7 @@ vi.mock("mic-recorder-to-mp3", () => ({ default: class { start() {} stop() {} } 
 
 import { UserProvider } from "./contexts/UserContext";
 import { CharacterProvider } from "./contexts/CharacterContext";
+import App from "./App";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Navbar from "./components/Navbar";
@@ -135,4 +136,32 @@ test("the audio button recovers when playback is refused", async () => {
 test("the small presentational components render", () => {
     renderWithProviders(<><RecordPulse /><Copyright /></>);
     expect(screen.getByText(/Conner Leigh/)).toBeTruthy();
+});
+
+const renderApp = () => render(<UserProvider><CharacterProvider><App /></CharacterProvider></UserProvider>);
+
+test("a signed-out visitor's theme choice survives a refresh", () => {
+    const first = renderApp();
+    expect(window.localStorage.getItem("voiceTracker.darkMode")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle light/dark mode" }));
+    expect(window.localStorage.getItem("voiceTracker.darkMode")).toBe("true");
+    first.unmount();
+
+    renderApp();
+    expect(getComputedStyle(document.body).backgroundColor).toBe("rgb(18, 18, 18)");
+});
+
+test("a saved dark theme is painted while sign-in is still pending", () => {
+    window.localStorage.setItem("voiceTracker.darkMode", "true");
+    auth.isLoading = true;
+
+    try {
+        renderApp();
+
+        expect(getComputedStyle(document.body).backgroundColor).toBe("rgb(18, 18, 18)");
+        expect(screen.queryByRole("button", { name: "Toggle light/dark mode" })).toBeNull();
+    } finally {
+        auth.isLoading = false;
+    }
 });
