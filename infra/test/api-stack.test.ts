@@ -3,7 +3,6 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { beforeAll, describe, expect, it } from "vitest";
 import { routes } from "../../services/api/src/routes.js";
 import { ApiStack } from "../lib/api-stack.js";
-import { DataStack } from "../lib/data-stack.js";
 
 const env = { account: "111111111111", region: "us-east-2" };
 
@@ -13,10 +12,7 @@ let prodClientTemplate: Template;
 function build(stage: "dev" | "prod") {
   // Skips esbuild bundling so the tests only exercise the stack definition.
   const app = new cdk.App({ context: { "aws:cdk:bundling-stacks": [] } });
-  const data = new DataStack(app, "Data", { env, stage });
-  return Template.fromStack(
-    new ApiStack(app, "Api", { env, stage, table: data.table, audioBucket: data.audioBucket }),
-  );
+  return Template.fromStack(new ApiStack(app, "Api", { env, stage }));
 }
 
 beforeAll(() => {
@@ -41,6 +37,28 @@ describe("ApiStack functions", () => {
       Runtime: "nodejs24.x",
       Architectures: ["arm64"],
       Environment: { Variables: Match.objectLike({ TABLE_NAME: Match.anyValue(), AUDIO_BUCKET: Match.anyValue() }) },
+    });
+  });
+
+  it("gives every function and log group a readable name", () => {
+    const names = Object.values(template.findResources("AWS::Lambda::Function")).map((f) => f.Properties.FunctionName);
+    expect(names.sort()).toEqual(
+      [
+        "voice-tracker-prod-create-character",
+        "voice-tracker-prod-delete-character",
+        "voice-tracker-prod-get-me",
+        "voice-tracker-prod-list-characters",
+        "voice-tracker-prod-update-character",
+        "voice-tracker-prod-update-me",
+      ].sort(),
+    );
+    const logs = Object.values(template.findResources("AWS::Logs::LogGroup")).map((l) => l.Properties.LogGroupName);
+    expect(logs.sort()).toEqual(names.map((n) => `/aws/lambda/${n}`).sort());
+  });
+
+  it("points at the table and audio bucket by name", () => {
+    template.allResourcesProperties("AWS::Lambda::Function", {
+      Environment: { Variables: Match.objectLike({ TABLE_NAME: "voice-tracker-prod", AUDIO_BUCKET: "voice-tracker-prod-audio" }) },
     });
   });
 

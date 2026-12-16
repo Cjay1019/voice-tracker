@@ -45,6 +45,7 @@ describe("WebStack", () => {
   it("blocks public access and requires TLS on the web bucket", () => {
     const t = webTemplate(true);
     t.resourceCountIs("AWS::S3::Bucket", 1);
+    t.hasResourceProperties("AWS::S3::Bucket", { BucketName: "voice-tracker-prod-web" });
     t.hasResourceProperties("AWS::S3::Bucket", {
       PublicAccessBlockConfiguration: {
         BlockPublicAcls: true,

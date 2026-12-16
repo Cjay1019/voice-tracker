@@ -22,6 +22,15 @@ function template(stage: "dev" | "prod", withDomain = false) {
 
 const audioBucketPolicies = (t: Template) => Object.values(t.findResources("AWS::S3::Bucket"));
 
+describe("DataStack names", () => {
+  it("names the table and audio bucket after the stage", () => {
+    template("prod").hasResourceProperties("AWS::DynamoDB::GlobalTable", { TableName: "voice-tracker-prod" });
+    template("prod").hasResourceProperties("AWS::S3::Bucket", { BucketName: "voice-tracker-prod-audio" });
+    template("dev").hasResourceProperties("AWS::DynamoDB::GlobalTable", { TableName: "voice-tracker-dev" });
+    template("dev").hasResourceProperties("AWS::S3::Bucket", { BucketName: "voice-tracker-dev-audio" });
+  });
+});
+
 describe("DataStack table", () => {
   it("creates an on-demand single table keyed by PK and SK", () => {
     const t = template("prod");

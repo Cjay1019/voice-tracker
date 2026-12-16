@@ -36,18 +36,13 @@ const certStack = domain
     })
   : undefined;
 
-const data = new DataStack(app, `VoiceTracker-${stageName}-Data`, { env, stage, domain });
+new DataStack(app, `VoiceTracker-${stageName}-Data`, { env, stage, domain });
 
-const api = new ApiStack(app, `VoiceTracker-${stageName}-Api`, {
-  env,
-  stage,
-  table: data.table,
-  audioBucket: data.audioBucket,
-});
-
-// The dev stage has no hosted site: the client runs locally (`npm run dev`) against the dev API.
-// Skipping it also means dev deploys don't need a built client.
+// The dev stage deploys only the data: the client and the handlers run locally (`npm run dev`)
+// against the dev table and bucket. That also means dev deploys don't need a built client.
 if (stage === "prod") {
+  const api = new ApiStack(app, `VoiceTracker-${stageName}-Api`, { env, stage });
+
   new WebStack(app, `VoiceTracker-${stageName}-Web`, {
     env,
     crossRegionReferences: true,

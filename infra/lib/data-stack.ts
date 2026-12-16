@@ -3,6 +3,7 @@ import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 import type { DomainConfig } from "./config.js";
+import { audioBucketName, tableName } from "./names.js";
 
 export interface DataStackProps extends cdk.StackProps {
   stage: "dev" | "prod";
@@ -28,6 +29,7 @@ export class DataStack extends cdk.Stack {
     const isProd = props.stage === "prod";
 
     this.table = new dynamodb.TableV2(this, "Table", {
+      tableName: tableName(props.stage),
       partitionKey: { name: "PK", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "SK", type: dynamodb.AttributeType.STRING },
       billing: dynamodb.Billing.onDemand(),
@@ -40,6 +42,7 @@ export class DataStack extends cdk.Stack {
     if (props.domain) uploadOrigins.push(`https://${props.domain.domainName}`);
 
     this.audioBucket = new s3.Bucket(this, "AudioBucket", {
+      bucketName: audioBucketName(props.stage),
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
       encryption: s3.BucketEncryption.S3_MANAGED,

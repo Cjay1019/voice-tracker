@@ -8,6 +8,7 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
 import type { DomainConfig } from "./config.js";
+import { webBucketName } from "./names.js";
 
 export interface WebStackProps extends cdk.StackProps {
   /** Directory containing the built client (`client/build`). */
@@ -33,6 +34,7 @@ export class WebStack extends cdk.Stack {
     }
 
     this.webBucket = new s3.Bucket(this, "WebBucket", {
+      bucketName: webBucketName("prod"),
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
       encryption: s3.BucketEncryption.S3_MANAGED,
