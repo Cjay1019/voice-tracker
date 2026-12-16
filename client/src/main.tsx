@@ -10,7 +10,10 @@ import { CharacterProvider } from "./contexts/CharacterContext";
 // After Cognito redirects back to /callback, drop the one-time code from the address bar.
 const onSigninCallback = () => window.history.replaceState({}, document.title, "/");
 
-createRoot(document.getElementById("root")).render(
+const container = document.getElementById("root");
+if (!container) throw new Error("Missing #root element in index.html");
+
+createRoot(container).render(
   <StrictMode>
     <AuthProvider userManager={userManager} onSigninCallback={onSigninCallback}>
       <UserProvider>

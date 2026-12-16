@@ -1,16 +1,17 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { api } from "./api";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
-import { UserContext } from "./contexts/UserContext";
+import { useUser } from "./contexts/UserContext";
+import type { ProfileResponse } from "voice-tracker-api/wire";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 
 function App() {
   const auth = useAuth();
-  const [user, setUser] = useContext(UserContext);
+  const [user, setUser] = useUser();
   const [profileLoaded, setProfileLoaded] = useState(false);
 
   // Load profile after sign-in
@@ -19,7 +20,7 @@ function App() {
       setProfileLoaded(false);
       return;
     }
-    api.get("/me")
+    api.get<ProfileResponse>("/me")
       .then(res => setUser(current => ({ ...current, name: res.data.name, darkModeOn: res.data.darkModeOn })))
       .catch(err => console.error(err))
       .finally(() => setProfileLoaded(true));

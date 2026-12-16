@@ -1,6 +1,5 @@
-import { useContext } from "react";
 import { useAuth } from "react-oidc-context";
-import { UserContext } from "../contexts/UserContext";
+import { useUser } from "../contexts/UserContext";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
@@ -14,7 +13,7 @@ import { signOut } from "../auth/logout";
 
 function Navbar() {
     const auth = useAuth();
-    const [user, setUser] = useContext(UserContext);
+    const [user, setUser] = useUser();
 
     const toggleDarkMode = () => {
         const darkModeOn = !user.darkModeOn;

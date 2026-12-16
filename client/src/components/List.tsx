@@ -7,8 +7,15 @@ import Box from "@mui/material/Box";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import AudioControl from "./AudioControl";
 import Toolbar from "./Toolbar";
+import type { CharacterResponse } from "voice-tracker-api/wire";
 
-function List({ characters, getCharacters, setFormOpen }) {
+interface ListProps {
+    characters: CharacterResponse[];
+    getCharacters: () => void;
+    setFormOpen: (open: boolean) => void;
+}
+
+function List({ characters, getCharacters, setFormOpen }: ListProps) {
     return (
         <Box sx={{ width: "100%", marginBottom: "86px" }}>
             {characters.map(characterItem => (

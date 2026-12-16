@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 
-const auth = vi.hoisted(() => ({ isAuthenticated: false, isLoading: false, error: null, signinRedirect: vi.fn() }));
+const auth = vi.hoisted(() => ({ isAuthenticated: false, isLoading: false, error: null as Error | null, signinRedirect: vi.fn() }));
 const getCharacters = vi.hoisted(() => vi.fn());
 
 vi.mock("react-oidc-context", () => ({ useAuth: () => auth }));
@@ -21,26 +22,27 @@ import AudioControl from "./components/AudioControl";
 import RecordPulse from "./components/RecordPulse";
 import Copyright from "./components/Copyright";
 
+const createdAt = "2026-01-01T00:00:00.000Z";
 const characters = [
-    { id: "1", name: "Grumble the Gnome", description: "Loud and cheerful", audioUrl: "https://audio.example.com/1.mp3" },
-    { id: "2", name: "Lady Vex", description: "Cold and precise", audioUrl: "https://audio.example.com/2.mp3" }
+    { id: "1", name: "Grumble the Gnome", description: "Loud and cheerful", audioUrl: "https://audio.example.com/1.mp3", createdAt, updatedAt: createdAt },
+    { id: "2", name: "Lady Vex", description: "Cold and precise", audioUrl: "https://audio.example.com/2.mp3", createdAt, updatedAt: createdAt }
 ];
 
 // A bad MUI prop or a React 19 misuse shows up as a console error, not a thrown exception.
-let consoleErrors;
+let consoleErrors: string[];
 beforeEach(() => {
     consoleErrors = [];
     vi.spyOn(console, "error").mockImplementation((...args) => consoleErrors.push(args.map(String).join(" ")));
     getCharacters.mockResolvedValue({ data: { characters } });
     window.HTMLMediaElement.prototype.pause = vi.fn();
-    window.HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue();
+    window.HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
 });
 afterEach(() => {
     expect(consoleErrors).toEqual([]);
     vi.restoreAllMocks();
 });
 
-const renderWithProviders = ui => render(
+const renderWithProviders = (ui: ReactNode) => render(
     <ThemeProvider theme={createTheme({ palette: { mode: "dark" } })}>
         <UserProvider><CharacterProvider>{ui}</CharacterProvider></UserProvider>
     </ThemeProvider>
@@ -105,7 +107,7 @@ test("the character form renders its fields and limits", async () => {
     const name = await screen.findByLabelText("Name");
     expect(name.getAttribute("maxlength")).toBe("100");
     expect(screen.getByLabelText("Description").getAttribute("maxlength")).toBe("2000");
-    expect(screen.getByRole("button", { name: "Create" }).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Create" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
 });
 
@@ -118,7 +120,7 @@ test("the audio button plays, then pauses", async () => {
 
     fireEvent.click(button);
     await waitFor(() => expect(window.HTMLMediaElement.prototype.pause).toHaveBeenCalled());
-    expect(container.querySelector("audio").getAttribute("src")).toBe("https://audio.example.com/1.mp3");
+    expect(container.querySelector("audio")?.getAttribute("src")).toBe("https://audio.example.com/1.mp3");
 });
 
 test("the audio button recovers when playback is refused", async () => {

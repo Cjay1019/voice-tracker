@@ -1,10 +1,11 @@
-import { useState, useContext } from "react";
+import { useState, type ChangeEvent } from "react";
 import AudioControl from "./AudioControl";
-import { CharacterContext, emptyCharacter } from "../contexts/CharacterContext";
+import { useCharacter, emptyCharacter } from "../contexts/CharacterContext";
 import "../lamejsGlobals";
 import MicRecorder from "mic-recorder-to-mp3";
 import { api } from "../api";
 import { uploadAudio } from "../audioUpload";
+import type { CreateCharacterResponse, UpdateCharacterResponse } from "voice-tracker-api/wire";
 import TextField from "@mui/material/TextField";
 import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
@@ -17,8 +18,14 @@ import Box from "@mui/material/Box";
 
 const Mp3Recorder = new MicRecorder({ bitRate: 320 });
 
-function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
-    const [character, setCharacter] = useContext(CharacterContext);
+interface CharacterFormProps {
+    formIsOpen: boolean;
+    setFormOpen: (open: boolean) => void;
+    getCharacters: () => void;
+}
+
+function CharacterForm({ formIsOpen, setFormOpen, getCharacters }: CharacterFormProps) {
+    const [character, setCharacter] = useCharacter();
     const [isRecording, setRecording] = useState(false);
     const [isCreating, setCreating] = useState(false);
     const [error, setError] = useState("");
@@ -31,7 +38,7 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
         if (isUpdating()) setTimeout(() => resetForm(), 250);
     };
 
-    const handleChange = e => setCharacter({ ...character, [e.target.name]: e.target.value });
+    const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setCharacter({ ...character, [e.target.name]: e.target.value });
 
     const audioRecorded = () => character.audioUrl || (!isRecording && character.audioBlob);
 
@@ -57,12 +64,13 @@ function CharacterForm({ formIsOpen, setFormOpen, getCharacters }) {
         const { id, name, description, audioBlob } = character;
 
         if (isUpdating()) {
-            const res = await api.patch(`/characters/${id}`, { name, description, newAudio: Boolean(audioBlob) });
-            if (res.data.upload) await uploadAudio(res.data.upload, audioBlob);
+            const res = await api.patch<UpdateCharacterResponse>(`/characters/${id}`, { name, description, newAudio: Boolean(audioBlob) });
+            if (res.data.upload && audioBlob) await uploadAudio(res.data.upload, audioBlob);
             return;
         }
 
-        const res = await api.post("/characters", { name, description });
+        if (!audioBlob) throw new Error("There is no recording to upload.");
+        const res = await api.post<CreateCharacterResponse>("/characters", { name, description });
         try {
             await uploadAudio(res.data.upload, audioBlob);
         } catch (err) {

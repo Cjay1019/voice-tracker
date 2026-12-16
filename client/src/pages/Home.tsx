@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ChangeEvent } from "react";
 import List from "../components/List";
 import CharacterForm from "../components/CharacterForm";
 import TextField from "@mui/material/TextField";
@@ -9,29 +9,26 @@ import Tooltip from "@mui/material/Tooltip";
 import Zoom from "@mui/material/Zoom";
 import AddIcon from "@mui/icons-material/Add";
 import { api } from "../api";
+import type { CharacterResponse, ListCharactersResponse } from "voice-tracker-api/wire";
 
 function Home() {
     const [searchTerm, setSearch] = useState("");
-    const [characters, setCharacters] = useState(null);
+    const [characters, setCharacters] = useState<CharacterResponse[] | null>(null);
     const [formIsOpen, setFormOpen] = useState(false);
 
     const getCharacters = () => {
-        api.get("/characters").then(res => {
+        api.get<ListCharactersResponse>("/characters").then(res => {
             setCharacters(res.data.characters);
         }).catch(err => console.error(err));
     };
 
-    const handleChange = e => setSearch(e.target.value);
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => setSearch(e.target.value);
 
     const openForm = () => setFormOpen(true);
 
     useEffect(() => {
         getCharacters();
     }, []);
-
-    const visibleCharacters = characters && searchTerm
-        ? characters.filter(character => character.name.toLowerCase().includes(searchTerm.toLowerCase()))
-        : characters;
 
     return (
         <Container maxWidth="md">
@@ -45,7 +42,9 @@ function Home() {
                         label="Search by name"
                         variant="outlined"
                     />
-                    <List characters={visibleCharacters} getCharacters={getCharacters} setFormOpen={setFormOpen} />
+                    <List
+                        characters={searchTerm ? characters.filter(character => character.name.toLowerCase().includes(searchTerm.toLowerCase())) : characters}
+                        getCharacters={getCharacters} setFormOpen={setFormOpen} />
                     <Tooltip slots={{ transition: Zoom }} title="Add character" placement="left">
                         <Fab
                             color="primary"

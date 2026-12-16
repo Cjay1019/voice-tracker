@@ -3,6 +3,7 @@ import { getCaller } from "../lib/auth.js";
 import { characterId, presentCharacter } from "../lib/characters.js";
 import { type Deps, getDeps } from "../lib/deps.js";
 import { type ApiEvent, HttpError, json, parseBody, wrap } from "../lib/http.js";
+import type { UpdateCharacterResponse } from "../lib/wire.js";
 
 const bodySchema = z.strictObject({
   name: z.string().trim().min(1).max(100).optional(),
@@ -24,7 +25,7 @@ export async function logic(event: ApiEvent, { repo, audio }: Deps) {
     presentCharacter(character, audio),
     newAudio ? audio.createUploadPost(character.audioKey) : undefined,
   ]);
-  return json(200, { character: presented, upload });
+  return json(200, { character: presented, upload } satisfies UpdateCharacterResponse);
 }
 
 export const handler = wrap(getDeps, logic);

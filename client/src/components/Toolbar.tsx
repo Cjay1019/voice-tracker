@@ -1,5 +1,6 @@
-import { useState, useContext } from "react";
-import { CharacterContext } from "../contexts/CharacterContext";
+import { useState } from "react";
+import { useCharacter } from "../contexts/CharacterContext";
+import type { CharacterResponse } from "voice-tracker-api/wire";
 import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
@@ -12,8 +13,14 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import { api } from "../api";
 
-function Toolbar({ characterItem, getCharacters, setFormOpen }) {
-    const [, setCharacter] = useContext(CharacterContext);
+interface ToolbarProps {
+    characterItem: CharacterResponse;
+    getCharacters: () => void;
+    setFormOpen: (open: boolean) => void;
+}
+
+function Toolbar({ characterItem, getCharacters, setFormOpen }: ToolbarProps) {
+    const [, setCharacter] = useCharacter();
     const [isOpen, setOpen] = useState(false);
     const [isDeleting, setDeleting] = useState(false);
 

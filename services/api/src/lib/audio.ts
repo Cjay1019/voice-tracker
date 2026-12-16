@@ -1,16 +1,12 @@
 import { DeleteObjectCommand, GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import type { UploadPost } from "./wire.js";
 
 export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 export const AUDIO_CONTENT_TYPE = "audio/mpeg";
 const UPLOAD_URL_TTL_SECONDS = 300;
 const PLAYBACK_URL_TTL_SECONDS = 3600;
-
-export interface UploadPost {
-  url: string;
-  fields: Record<string, string>;
-}
 
 /** Access to character audio in S3. Clients upload and play audio directly through presigned URLs. */
 export interface AudioStore {

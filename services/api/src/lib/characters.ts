@@ -1,16 +1,7 @@
 import type { AudioStore } from "./audio.js";
 import { type ApiEvent, HttpError } from "./http.js";
 import type { Character } from "./types.js";
-
-export interface CharacterResponse {
-  id: string;
-  name: string;
-  description: string;
-  /** Short-lived URL to stream the character's audio. */
-  audioUrl: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { CharacterResponse } from "./wire.js";
 
 export async function presentCharacter(character: Character, audio: AudioStore): Promise<CharacterResponse> {
   return {
