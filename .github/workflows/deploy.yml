@@ -57,6 +57,10 @@ jobs:
       - name: Build client
         run: npm run build -w voice-tracker-client
 
+      # Runs the built bundle in a jsdom page. A dependency that crashes on load leaves a blank site.
+      - name: Smoke test client bundle
+        run: npm run smoke -w voice-tracker-client
+
       - name: Synthesize CDK app
         run: npm run synth
 
