@@ -10,6 +10,13 @@ export function readStoredDarkMode(): boolean | null {
     }
 }
 
+/** Replaces the page background painted by index.html, so CssBaseline's body color fills the page. */
+export function syncDocumentTheme(darkModeOn: boolean): void {
+    const { style } = document.documentElement;
+    style.backgroundColor = "";
+    style.colorScheme = darkModeOn ? "dark" : "light";
+}
+
 export function storeDarkMode(darkModeOn: boolean): void {
     try {
         window.localStorage.setItem(KEY, String(darkModeOn));

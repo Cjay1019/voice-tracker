@@ -187,3 +187,14 @@ test("a signed-in user's theme loads from and saves to the shared profile", asyn
         auth.isAuthenticated = false;
     }
 });
+
+test("switching to light mode clears the dark background painted before load", () => {
+    window.localStorage.setItem("voiceTracker.darkMode", "true");
+    document.documentElement.style.backgroundColor = "#121212";
+    renderApp();
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle light/dark mode" }));
+
+    expect(document.documentElement.style.backgroundColor).toBe("");
+    expect(document.documentElement.style.colorScheme).toBe("light");
+});

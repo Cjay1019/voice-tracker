@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import { useUser } from "./contexts/UserContext";
-import { readStoredDarkMode, storeDarkMode } from "./theme";
+import { readStoredDarkMode, storeDarkMode, syncDocumentTheme } from "./theme";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 
@@ -43,7 +43,9 @@ function App() {
   // Remember the choice on this device, so it survives a refresh when signed out and so the next
   // page load can use the right colors before the profile arrives.
   useEffect(() => {
-    if (user.darkModeOn !== null) storeDarkMode(user.darkModeOn);
+    if (user.darkModeOn === null) return;
+    storeDarkMode(user.darkModeOn);
+    syncDocumentTheme(user.darkModeOn);
   }, [user.darkModeOn]);
 
   // Wait for the sign-in
