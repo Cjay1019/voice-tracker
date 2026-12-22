@@ -21,6 +21,7 @@ env:
   VITE_OIDC_AUTHORITY: ${{ vars.OIDC_AUTHORITY }}
   VITE_OIDC_CLIENT_ID: ${{ vars.OIDC_CLIENT_ID }}
   VITE_AUTH_DOMAIN: ${{ vars.AUTH_DOMAIN }}
+  VITE_PROFILE_API_URL: ${{ vars.PROFILE_API_URL }}
 
 jobs:
   check:
@@ -47,9 +48,9 @@ jobs:
         run: npm test
 
       # Without these the build succeeds but the deployed site fails to start.
-      - name: Check client auth settings
+      - name: Check client settings
         run: |
-          for name in OIDC_AUTHORITY OIDC_CLIENT_ID AUTH_DOMAIN; do
+          for name in OIDC_AUTHORITY OIDC_CLIENT_ID AUTH_DOMAIN PROFILE_API_URL; do
             var="VITE_$name"
             if [ -z "${!var}" ]; then echo "::error::Set the $name repository variable (see client/.env.example)."; exit 1; fi
           done

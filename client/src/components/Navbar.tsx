@@ -8,7 +8,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Zoom from "@mui/material/Zoom";
 import Brightness4Icon from "@mui/icons-material/Brightness4";
 import Brightness7Icon from "@mui/icons-material/Brightness7";
-import { api } from "../api";
+import { profileApi } from "../profileApi";
 import { signOut } from "../auth/logout";
 
 function Navbar() {
@@ -17,7 +17,7 @@ function Navbar() {
 
     const toggleDarkMode = () => {
         const darkModeOn = !user.darkModeOn;
-        if (auth.isAuthenticated) api.patch("/me", { darkModeOn }).catch(err => console.error(err));
+        if (auth.isAuthenticated) profileApi.patch("/me", { darkModeOn }).catch(err => console.error(err));
         setUser({ ...user, darkModeOn });
     };
 

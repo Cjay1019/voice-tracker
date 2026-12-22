@@ -9,6 +9,8 @@ const getCharacters = vi.hoisted(() => vi.fn());
 vi.mock("react-oidc-context", () => ({ useAuth: () => auth }));
 vi.mock("./auth/config", () => ({ userManager: {}, authDomain: "auth.example.com", clientId: "abc" }));
 vi.mock("./api", () => ({ api: { get: getCharacters, patch: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+const profileApi = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
+vi.mock("./profileApi", () => ({ profileApi }));
 vi.mock("mic-recorder-to-mp3", () => ({ default: class { start() {} stop() {} } }));
 
 import { UserProvider } from "./contexts/UserContext";
@@ -163,5 +165,25 @@ test("a saved dark theme is painted while sign-in is still pending", () => {
         expect(screen.queryByRole("button", { name: "Toggle light/dark mode" })).toBeNull();
     } finally {
         auth.isLoading = false;
+    }
+});
+
+test("a signed-in user's theme loads from and saves to the shared profile", async () => {
+    window.localStorage.setItem("voiceTracker.darkMode", "true");
+    auth.isAuthenticated = true;
+    profileApi.get.mockResolvedValue({ data: { name: "Sam", darkModeOn: false } });
+    profileApi.patch.mockResolvedValue({});
+
+    try {
+        renderApp();
+        await screen.findByText("Grumble the Gnome");
+
+        expect(profileApi.get).toHaveBeenCalledWith("/me", { params: { darkModeOn: true } });
+        expect(window.localStorage.getItem("voiceTracker.darkMode")).toBe("false");
+
+        fireEvent.click(screen.getByRole("button", { name: "Toggle light/dark mode" }));
+        expect(profileApi.patch).toHaveBeenCalledWith("/me", { darkModeOn: true });
+    } finally {
+        auth.isAuthenticated = false;
     }
 });

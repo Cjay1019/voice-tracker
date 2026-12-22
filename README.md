@@ -20,7 +20,7 @@ voicetracker.connerleigh.com ──► CloudFront
 auth.connerleigh.com ──► Cognito managed login (shared pool, owned by aws-platform)
 ```
 
-The API is served under the same domain as the site, so the client never makes cross-origin API calls and the API needs no CORS settings.
+The API is served under the same domain as the site, so it needs no CORS settings. The user's name and theme come from the shared profile API (`GET` and `PATCH /me`) in `aws-platform`, which the client calls cross-origin.
 
 **Auth.** The client signs in through the Cognito hosted page (authorization code with PKCE) and sends the ID token as a `Bearer` token. The API's JWT authorizer trusts only this stage's app client. Handlers take the user from the token's `sub`, never from the request body, and every DynamoDB key includes it, so one user can't reach another's data.
 
@@ -36,6 +36,8 @@ The API is served under the same domain as the site, so the client never makes c
 Audio objects are stored at `audio/<sub>/<id>.mp3`.
 
 **API**
+
+The client no longer calls `/api/me`; `getMe` and `updateMe` remain so the previous client still works after a rollback.
 
 | Method | Path                    | Handler           |
 |--------|-------------------------|-------------------|
@@ -62,7 +64,7 @@ infra/         CDK app: Cert, Data, Api and Web stacks
 
 You need Node 22.12 or newer (CI uses 26) and an AWS profile for the account, because local development runs against a real `dev` stage in AWS.
 
-1. Deploy the shared auth stack from [`aws-platform`](https://github.com/Cjay1019/aws-platform) first. It creates the Cognito pool and the `voice-tracker-dev` app client.
+1. Deploy the shared auth stack from [`aws-platform`](https://github.com/Cjay1019/aws-platform) first. It creates the Cognito pool, the `voice-tracker-dev` app client and the profile API.
 2. Copy `.env.example` to `.env` and fill it in. The file is gitignored.
 3. Sign in to AWS (`aws sso login`) and install: `npm install`.
 4. Deploy the dev data stack once: `npm run deploy:dev`. It creates a dev table and audio bucket, and nothing else.
@@ -94,7 +96,7 @@ Pushing to `master` runs `.github/workflows/deploy.yml`:
 1. A **check** job installs, lints, type-checks, tests, builds the client and runs the smoke test.
 2. A **deploy** job (the `production` GitHub environment) assumes the `gha-deploy-voice-tracker` role through GitHub's OIDC provider and runs `cdk deploy --all`. No AWS keys are stored in GitHub.
 
-The role, and the OIDC trust in it, are defined in `aws-platform`. The workflow reads these repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION`, `DOMAIN_NAME`, `HOSTED_ZONE_ID`, `HOSTED_ZONE_NAME`, `OIDC_AUTHORITY`, `OIDC_CLIENT_ID` and `AUTH_DOMAIN`. The last three are public values from the shared Cognito pool, which the client is built with.
+The role, and the OIDC trust in it, are defined in `aws-platform`. The workflow reads these repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION`, `DOMAIN_NAME`, `HOSTED_ZONE_ID`, `HOSTED_ZONE_NAME`, `OIDC_AUTHORITY`, `OIDC_CLIENT_ID`, `AUTH_DOMAIN` and `PROFILE_API_URL`. The last four are public values from `aws-platform`, which the client is built with.
 
 Stacks, in dependency order: `VoiceTracker-Prod-Cert` (us-east-1, for CloudFront's certificate), `-Data`, `-Api`, `-Web`. Dev deploys only `VoiceTracker-Dev-Data`, from your machine, and never from CI.
 

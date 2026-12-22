@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
-import { api } from "./api";
+import { profileApi, type Profile } from "./profileApi";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import { useUser } from "./contexts/UserContext";
-import { storeDarkMode } from "./theme";
-import type { ProfileResponse } from "voice-tracker-api/wire";
+import { readStoredDarkMode, storeDarkMode } from "./theme";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 
@@ -21,7 +20,8 @@ function App() {
       setProfileLoaded(false);
       return;
     }
-    api.get<ProfileResponse>("/me")
+    // The device's theme seeds a new profile; an existing profile ignores it.
+    profileApi.get<Profile>("/me", { params: { darkModeOn: readStoredDarkMode() === true } })
       .then(res => setUser(current => ({ ...current, name: res.data.name, darkModeOn: res.data.darkModeOn })))
       .catch(err => console.error(err))
       .finally(() => setProfileLoaded(true));

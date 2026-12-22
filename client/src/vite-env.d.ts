@@ -4,6 +4,7 @@ interface ImportMetaEnv {
     readonly VITE_OIDC_AUTHORITY: string;
     readonly VITE_OIDC_CLIENT_ID: string;
     readonly VITE_AUTH_DOMAIN: string;
+    readonly VITE_PROFILE_API_URL: string;
 }
 
 interface ImportMeta {
